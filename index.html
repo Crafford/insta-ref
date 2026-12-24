@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reference board</title>
+<style>
+html{scroll-behavior:smooth}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+:root{--ink:#0f0f0f;--mute:#6b6b6b;--line:#e7e7e5;--bg:#f4f4f2}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:15px/1.45 "Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pill{height:40px;padding:0 18px;border-radius:20px;background:var(--ink);color:#fff;font-weight:700;flex:none;transition:background .15s}.pill:hover{background:#333}
+.field{height:40px;border-radius:20px;border:1px solid transparent;background:var(--bg);width:100%;padding:0 16px;outline:0;transition:background .15s,border-color .15s}
+.field::placeholder{color:var(--mute);opacity:1}.field:focus{background:#fff;border-color:var(--ink)}
+header{position:sticky;top:0;z-index:5;height:64px;padding:0 28px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:16px}
+#home{width:40px;height:40px;margin-left:-8px;border-radius:50%;display:grid;place-items:center;flex:none;transition:background .15s}#home:hover{background:var(--bg)}#home svg{width:24px;height:24px;stroke-width:2.4}
+#add{display:flex;gap:8px;width:min(400px,100%)}
+#add label{position:relative;flex:1;min-width:0}#add svg{position:absolute;left:14px;top:11px;width:18px;height:18px;color:#8a8a8a;pointer-events:none}#add .field{padding-left:41px}
+#right{display:flex;align-items:center;gap:8px;flex:1;min-width:0;justify-content:flex-end}
+#settings{position:relative;flex:none;margin-right:-8px}#gear{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;transition:background .15s}#gear:hover,#gear[aria-expanded=true]{background:var(--bg)}#gear svg{width:23px;height:23px}
+#menu{position:absolute;right:0;top:48px;width:280px;padding:6px;background:#fff;border-radius:16px;box-shadow:0 0 0 1px #0000000d,0 10px 32px #00000024}
+#menu>a,#menu>button{display:block;width:100%;padding:10px 12px;border-radius:10px;text-align:left;color:inherit;text-decoration:none;font-weight:500}#menu>a:hover,#menu>button:hover{background:var(--bg)}
+#link{padding:10px 12px 12px;border-bottom:1px solid var(--line);margin-bottom:6px}#link label{display:block;font-weight:500;margin-bottom:8px}#link div{display:flex;gap:8px}
+#msg{position:fixed;z-index:9;left:50%;bottom:24px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);margin:0;padding:11px 18px;border-radius:22px;background:var(--ink);color:#fff}#msg:empty{display:none}
+#artists{display:flex;flex-wrap:wrap;gap:8px;margin:20px 28px 0}#artists:empty{display:none}
+#artists button{height:34px;padding:0 14px;border-radius:17px;background:#fff;font-weight:500;transition:background .15s}#artists button:hover{background:#e9e9e6}
+#artists button[aria-pressed=true]{background:var(--ink);color:#fff}
+#grid{position:relative;margin:20px 28px 28px}
+.tile{position:absolute;background:#ebebe8;overflow:hidden;border-radius:12px}
+.tile iframe{position:absolute;left:0;width:400px;border:0;transform-origin:0 0;pointer-events:none;opacity:0;transition:opacity .25s}.tile iframe.on{opacity:1}
+.tile .open{position:absolute;inset:0;width:100%;height:100%;border-radius:12px;transition:background .15s}
+.tile .open:hover{background:#0000001a}.tile .open:focus-visible{outline-offset:-3px;outline-width:3px}
+.tile p{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:16px;text-align:center;color:var(--mute);background:#fff}
+#empty{margin:22vh 28px 0;text-align:center;color:var(--mute)}
+#setup{max-width:680px;margin:40px auto;padding:32px;background:#fff;border-radius:16px}
+#setup h2{font-size:24px;letter-spacing:-.02em;margin:0 0 8px}#setup ol{padding-left:20px}#setup li{margin:0 0 16px;padding-left:4px}
+#setup textarea{display:block;width:100%;height:130px;font:12px/1.4 Menlo,monospace;margin:8px 0;padding:12px;border:0;border-radius:12px;background:var(--bg);resize:vertical}
+dialog{border:0;padding:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;background:none;overflow:hidden;color:#fff}
+dialog::backdrop{background:#000c}
+#stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;overflow:hidden;border-radius:16px}
+dialog:focus{outline:0}
+#stage iframe{display:block;border:0;width:100%}
+dialog .nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;background:#fff;color:#0f0f0f;display:grid;place-items:center}
+#prev{left:20px}#next{right:20px}
+#close{position:absolute;top:14px;right:20px;width:44px;height:44px;padding:0;background:none;border:0;display:grid;place-items:center}
+/* Covers the embed's "View profile" button. The name beside it already links to the profile. */
+#tool{position:absolute;top:0;right:0;width:126px;height:53px;background:#fff;display:flex;align-items:center;justify-content:flex-end;padding-right:9px}
+#del{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#555;transition:background .15s,color .15s}#del:hover{background:#fdecec;color:#c62828}#del:focus-visible{outline-color:#0f0f0f}#del svg{width:19px;height:19px}
+dialog svg{width:20px;height:20px}#close svg{width:26px;height:26px}
+dialog :focus-visible{outline-color:#fff}
+@media(max-width:800px){header{padding:0 16px}#artists{margin:14px 16px 0;flex-wrap:nowrap;overflow-x:auto}#artists button{flex:none}#grid{margin:14px 16px 20px}#setup{margin:0;border-radius:0;padding:24px 18px}#stage{border-radius:0}dialog .nav{top:auto;bottom:18px;transform:none}}
+</style>
+</head>
+<body>
+<header>
+  <button id="home" aria-label="Back to top"><svg viewBox="0 0 24 24"><path d="M4 10.2 12 4l8 6.2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M9.8 20v-4a2.2 2.2 0 0 1 4.4 0v4"/></svg></button>
+  <div id="right"><form id="add"><label><svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4L12 18.4"/></svg><input class="field" id="url" placeholder="Instagram post link" aria-label="Instagram post link" autocomplete="off" spellcheck="false"></label><button class="pill">Add</button></form>
+  <div id="settings"><button id="gear" aria-label="Settings" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24"><path d="M21.7 12.0L21.4 12.9L20.5 13.7L19.6 14.3L19.1 14.9L19.0 15.8L19.2 16.8L19.3 18.0L18.9 18.9L18.0 19.3L16.8 19.2L15.8 19.0L14.9 19.1L14.3 19.6L13.7 20.5L12.9 21.4L12.0 21.7L11.1 21.4L10.3 20.5L9.7 19.6L9.1 19.1L8.2 19.0L7.2 19.2L6.0 19.3L5.1 18.9L4.7 18.0L4.8 16.8L5.0 15.8L4.9 14.9L4.4 14.3L3.5 13.7L2.6 12.9L2.3 12.0L2.6 11.1L3.5 10.3L4.4 9.7L4.9 9.1L5.0 8.2L4.8 7.2L4.7 6.0L5.1 5.1L6.0 4.7L7.2 4.8L8.2 5.0L9.1 4.9L9.7 4.4L10.3 3.5L11.1 2.6L12.0 2.3L12.9 2.6L13.7 3.5L14.3 4.4L14.9 4.9L15.8 5.0L16.8 4.8L18.0 4.7L18.9 5.1L19.3 6.0L19.2 7.2L19.0 8.2L19.1 9.1L19.6 9.7L20.5 10.3L21.4 11.1Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <div id="menu" hidden>
+      <a id="sheet" target="_blank" rel="noopener">Open Google Sheet</a>
+      <form id="link"><label for="sheetUrl">Link to your Google Sheet</label><div><input class="field" id="sheetUrl" placeholder="Paste it once"><button class="pill">Save</button></div></form>
+      <button id="change">Reconnect or change sheet</button>
+    </div></div></div>
+</header>
+<p id="msg" role="alert"></p>
+<div id="artists" role="group" aria-label="Filter by artist"></div>
+<section id="setup" hidden>
+  <h2>Connect your Google Sheet</h2>
+  <p>You do this once. The sheet can stay private.</p>
+  <ol>
+    <li>Create a new Google Sheet, then choose <b>Extensions &gt; Apps Script</b>.</li>
+    <li>Delete what's there, paste this in, and save.<textarea id="code" readonly aria-label="Script to paste"></textarea><button class="pill" id="copy">Copy script</button></li>
+    <li>Click <b>Deploy &gt; New deployment</b>. Click the gear and choose <b>Web app</b>. Set "Execute as" to <b>Me</b> and "Who has access" to <b>Anyone</b>, then deploy.</li>
+    <li>Allow access when Google asks. It will warn that the app isn't verified, because it's your own script: choose <b>Advanced</b>, then continue. The script can only touch this one sheet.</li>
+    <li>Copy the <b>Web app URL</b> and paste it here.
+      <form id="connect" style="display:flex;gap:8px;margin-top:8px"><input class="field" id="api" placeholder="https://script.google.com/macros/s/.../exec" aria-label="Web app URL"><button class="pill">Connect</button></form></li>
+  </ol>
+</section>
+<main id="board" hidden><div id="grid"></div><p id="empty" hidden></p></main>
+<dialog id="dlg" aria-label="Post" tabindex="-1" autofocus>
+  <div id="stage"><div id="tool"><button id="del" aria-label="Remove post" title="Remove post"><svg viewBox="0 0 24 24"><path d="M4 6.5h16M9 6.5V4.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 6.5l.9 12.6a1.5 1.5 0 0 0 1.5 1.4h7.200a1.5 1.5 0 0 0 1.5-1.4L18 6.5M10 10.5v6M14 10.5v6"/></svg></button></div></div>
+  <button id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  <button class="nav" id="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button class="nav" id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+</dialog>
+<script type="text/plain" id="gs">/** @OnlyCurrentDoc */
+// Reference board: lets your page read and write the first tab of this sheet.
+const COLS = ['Link', 'Artist', 'Notes', 'Shape', 'Added'];
+
+function doGet() {
+  return reply_({ items: read_().items, url: SpreadsheetApp.getActiveSpreadsheet().getUrl() });
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const req = JSON.parse(e.postData.contents);
+    for (const op of req.ops) apply_(op);
+    SpreadsheetApp.flush();
+    return reply_({ ok: true });
+  } catch (err) {
+    return reply_({ error: String(err) });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function reply_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function code_(link) {
+  const m = String(link).match(/instagram\.com\/(?:[\w.]+\/)?(?:p|reel|reels|tv)\/([\w-]+)/i);
+  return m ? m[1] : '';
+}
+
+function read_() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+  if (!sheet.getLastRow()) sheet.appendRow(COLS);
+  let head = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getDisplayValues()[0].map(h => h.trim());
+  for (const c of COLS) if (!head.includes(c)) { sheet.getRange(1, head.length + 1).setValue(c); head.push(c); }
+  const rows = sheet.getLastRow() > 1 ? sheet.getRange(2, 1, sheet.getLastRow() - 1, head.length).getDisplayValues() : [];
+  const items = rows.map((r, i) => {
+    const o = { row: i + 2 };
+    COLS.forEach(c => o[c] = r[head.indexOf(c)]);
+    o.code = code_(o.Link);
+    return o;
+  }).filter(o => o.code);
+  return { sheet, head, items };
+}
+
+// Text that starts with = + - @ is stored as text, never run as a formula
+function text_(v) { v = String(v == null ? '' : v); return /^[=+\-@']/.test(v) ? "'" + v : v; }
+
+function apply_(op) {
+  const { sheet, head, items } = read_();
+  const code = code_(op.Link);
+  if (!code) return;
+  const hit = items.find(i => i.code === code);
+  if (op.type === 'delete') { if (hit) sheet.deleteRow(hit.row); return; }
+  if (op.type === 'add' && !hit) {
+    sheet.appendRow(head.map(h => COLS.includes(h) ? text_(op[h]) : ''));
+    return;
+  }
+  if (op.type === 'update' && hit) {
+    for (const c of ['Artist', 'Notes', 'Shape'])
+      if (c in op) sheet.getRange(hit.row, head.indexOf(c) + 1).setNumberFormat('@').setValue(text_(op[c]));
+  }
+}
+</script>
+<script>
+const $ = s => document.querySelector(s);
+const el = (t,p={},...k) => { const n=Object.assign(document.createElement(t),p); n.append(...k); return n; };
+let hide; const say = t => { $("#msg").textContent=t; clearTimeout(hide); if(t&&!/^Couldn't|^Connecting/.test(t)) hide=setTimeout(()=>say(""),4000); };
+const mem = { get:(k,d)=>{ try{ return JSON.parse(localStorage.getItem("rbs-"+k))??d; }catch(x){ return d; } }, set:(k,v)=>{ try{ localStorage.setItem("rbs-"+k,JSON.stringify(v)); }catch(x){} } };
+
+// The web app URL is remembered by the browser. To build it in, paste it between these quotes.
+const SHEET_URL = "";
+// Optional: the normal link to the sheet, for the settings menu.
+const SHEET_LINK = "";
+let api = SHEET_URL || mem.get("api","");
+let items = [], queue = mem.get("queue",[]), sending = false, loadedAt = 0, artist = "", timer;
+
+const parse = s => { const m=String(s).match(/instagram\.com\/(?:[\w.]+\/)?(p|reel|reels|tv)\/([\w-]+)/i); return m?{kind:/^reel/i.test(m[1])?"reel":m[1].toLowerCase(),code:m[2]}:null; };
+const link = it => "https://www.instagram.com/"+it.kind+"/"+it.code+"/";
+const fromRow = r => { const p=parse(r.Link); return p&&{...p,artist:(r.Artist||"").replace(/^@/,""),note:r.Notes||"",shape:/^\d+:\d+$/.test(r.Shape||"")?r.Shape:"",added:r.Added||""}; };
+const toRow = it => ({Link:link(it),Artist:it.artist,Notes:it.note,Shape:it.shape,Added:it.added});
+
+// Talking to the sheet. Changes wait in a queue until the sheet confirms them.
+async function call(opt){ const r=await fetch(api,{redirect:"follow",...opt}); const d=await r.json(); if(d.error) throw new Error(d.error); return d; }
+function push(type,it){
+  queue.push({type,...toRow(it)}); mem.set("queue",queue); clearTimeout(timer); timer=setTimeout(flush,0);
+}
+async function flush(){
+  if(sending||!queue.length||!api) return;
+  const n=Math.min(queue.length,50); sending=n;
+  let ok=true; try{ await call({method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({ops:queue.slice(0,n)})}); queue.splice(0,n); mem.set("queue",queue); if(/^Couldn't reach/.test($("#msg").textContent)) say(""); }
+  catch(x){ ok=false; say("Couldn't reach your sheet. Your changes are kept here and will be tried again."); }
+  sending=false; if(queue.length){ clearTimeout(timer); timer=setTimeout(flush,ok?0:10000); }
+}
+function setItems(list){
+  const seen=new Set(), next=[];
+  for(const n of list){ if(!n||seen.has(n.code)) continue; seen.add(n.code); const old=items.find(i=>i.code===n.code); next.push(old?Object.assign(old,n,{ratio:old.ratio}):n); }
+  items.filter(i=>!seen.has(i.code)).forEach(untile);
+  items=next; items.forEach(it=>{ if(!tiles.has(it.code)) tile(it); }); refresh();
+}
+async function load(){
+  if(queue.length) await flush();
+  if(queue.length) return false;
+  try{
+    const d=await call(); if(!Array.isArray(d.items)) throw 0;
+    if(sheetLink(d.url)) mem.set("sheet",d.url);
+    if(queue.length||dlg.open) return true; // something changed while loading, keep what's on screen
+    loadedAt=Date.now(); if(/^Couldn't read/.test($("#msg").textContent)) say(""); setItems(d.items.map(fromRow).filter(Boolean).reverse()); mem.set("cache",items.map(toRow)); return true;
+  }catch(x){ say("Couldn't read your sheet. Check that the web app's access is set to Anyone, and that the URL ends in /exec."); return false; }
+}
+
+// A post embed is a 54px header, the image at full width, then a 155px footer.
+const HEAD=54, FOOT=155, BASE=400, embeds=new Map(), tiles=new Map(), ratios=mem.get("ratios",{});
+addEventListener("message",e=>{
+  if(e.origin!=="https://www.instagram.com") return;
+  let d=e.data; if(typeof d==="string"){ try{ d=JSON.parse(d); }catch(x){ return; } }
+  if(!d||d.type!=="MEASURE"||!d.details||!(d.details.height>0)) return;
+  for(const [f,cb] of embeds) if(f.contentWindow===e.source) cb(d.details.height);
+});
+// Each embed is a small web page of its own, so only those near the screen are kept.
+// Tiles that come close get one (unless you're scrolling straight past), tiles far away give theirs up.
+const watch = (margin,fn) => new IntersectionObserver(es=>es.forEach(e=>fn(e.target,e.isIntersecting)),{rootMargin:margin+"px 0px"});
+const near = watch(700,(t,is)=>{ clearTimeout(t.wait); if(is) t.wait=setTimeout(()=>mount(t),120); });
+const far = watch(1800,(t,is)=>{ if(!is) unmount(t); });
+const ratio = it => { if(it.shape){ const [w,h]=it.shape.split(":").map(Number); if(w&&h) return Math.min(2,Math.max(.4,h/w)); } return ratios[it.code]||1.25; };
+function tile(it){
+  const t=el("div",{className:"tile"},el("button",{className:"open",ariaLabel:"Open "+(it.artist?"post by "+it.artist:"post"),onclick:()=>show(it)}));
+  t.it=it; tiles.set(it.code,t); $("#grid").append(t); near.observe(t); far.observe(t);
+}
+function mount(t){
+  if(t.frame||t.dead||!t.isConnected) return; const it=t.it;
+  const f=t.frame=el("iframe",{title:"Post preview",tabIndex:-1}); f.setAttribute("scrolling","no"); f.setAttribute("aria-hidden","true");
+  embeds.set(f,h=>{ clearTimeout(t.late); f.classList.add("on"); const r=Math.min(2,Math.max(.4,(h-HEAD-FOOT)/BASE)); if(Math.abs(r-(ratios[it.code]||0))>.005){ ratios[it.code]=r; mem.set("ratios",ratios); layout(); } });
+  f.onload=()=>{ clearTimeout(t.late); if(!f.classList.contains("on")) t.late=setTimeout(()=>{ unmount(t); t.dead=true; t.prepend(el("p",{textContent:"Preview unavailable. The post may be private or removed."})); },7000); };
+  place(t); f.src=link(it)+"embed/"; t.prepend(f);
+}
+function unmount(t){ clearTimeout(t.wait); clearTimeout(t.late); if(!t.frame) return; embeds.delete(t.frame); t.frame.onload=null; t.frame.remove(); t.frame=null; }
+function untile(it){ const t=tiles.get(it.code); if(!t) return; near.unobserve(t); far.unobserve(t); unmount(t); t.remove(); tiles.delete(it.code); }
+function place(t){ const w=t.w, s=w/BASE; if(t.frame) Object.assign(t.frame.style,{transform:"scale("+s+")",top:-HEAD*s-1+"px",height:HEAD+BASE*Math.max(ratio(t.it),ratios[t.it.code]||0)+FOOT+"px"}); }
+const visible = () => items.filter(it=>!artist||it.artist===artist);
+function layout(){
+  const g=$("#grid"), W=g.clientWidth; if(!W) return;
+  const gap=W<600?10:16, n=Math.max(2,Math.floor((W+gap)/(W<600?170:270))), w=(W-gap*(n-1))/n, H=Array(n).fill(0), vis=new Set(visible());
+  for(const it of items){ const t=tiles.get(it.code); t.hidden=!vis.has(it); if(t.hidden) continue;
+    const r=ratio(it), c=H.indexOf(Math.min(...H)), h=Math.floor(w*r)-3;
+    Object.assign(t.style,{left:c*(w+gap)+"px",top:H[c]+"px",width:w+"px",height:h+"px"}); H[c]+=h+gap;
+    t.w=w; place(t); }
+  g.style.height=Math.max(...H)+"px";
+}
+function refresh(){
+  const names=[...new Set(items.map(i=>i.artist).filter(Boolean))].sort((a,b)=>a.localeCompare(b)); if(!names.includes(artist)) artist="";
+  const mk=(txt,v)=>{ const b=el("button",{textContent:txt,onclick:()=>{ artist=v; refresh(); }}); b.setAttribute("aria-pressed",artist===v); return b; };
+  $("#artists").replaceChildren(...(names.length?[mk("All",""),...names.map(n=>mk(n,n))]:[]));
+  $("#empty").hidden=items.length>0; $("#empty").textContent="Paste an Instagram post link above to start your board.";
+  layout();
+}
+function addItem(o){ const it={artist:"",note:"",shape:"",added:new Date().toLocaleDateString("sv-SE"),...o}; items.unshift(it); tile(it); push("add",it); return it; }
+function addLinks(text){
+  const found=String(text).split(/\s+/).map(parse).filter(Boolean); if(!found.length) return false;
+  let n=0; for(const p of found) if(!items.some(i=>i.code===p.code)){ addItem(p); n++; }
+  if(n) artist=""; say(n?"":"That post is already on the board."); refresh(); return true;
+}
+$("#add").onsubmit=e=>{ e.preventDefault(); if(addLinks($("#url").value)) $("#url").value=""; else say("That doesn't look like an Instagram post link. It should contain /p/ or /reel/."); };
+addEventListener("paste",e=>{ if(!api||/INPUT|TEXTAREA/.test(e.target.tagName)||dlg.open) return; if(addLinks(e.clipboardData.getData("text"))) e.preventDefault(); });
+
+// Enlarged view: the artist's name and the image, as large as the window allows
+const dlg=$("#dlg"); let cur=null;
+const clear=()=>{ $("#stage").querySelectorAll("iframe").forEach(f=>embeds.delete(f)); $("#stage iframe")?.remove(); };
+function fit(){
+  if(!cur) return; const small=innerWidth<=800, r=ratio(cur);
+  const w=Math.floor(Math.min(innerWidth-(small?0:168),(innerHeight-(small?140:48)-HEAD)/r)), h=Math.floor(HEAD+w*r)-1;
+  Object.assign($("#stage").style,{width:w+"px",height:h+"px"}); const f=$("#stage iframe"); if(f) f.style.height=HEAD+w*Math.max(r,ratios[cur.code]||0)+FOOT+"px";
+}
+function show(it){
+  cur=it; const v=visible(), i=v.indexOf(it); $("#prev").hidden=i<1; $("#next").hidden=i<0||i>=v.length-1;
+  if(!dlg.open) dlg.showModal(); dlg.focus({preventScroll:true}); clear();
+  const f=el("iframe",{title:"Instagram post"+(it.artist?" by "+it.artist:"")}); f.setAttribute("scrolling","no"); $("#stage").prepend(f); fit();
+  embeds.set(f,h=>{ const w=f.clientWidth, r=Math.min(2,Math.max(.4,(h-HEAD-FOOT)/w)); if(w&&!ratios[it.code]){ ratios[it.code]=r; mem.set("ratios",ratios); fit(); layout(); } });
+  f.getBoundingClientRect(); f.src=link(it)+"embed/"; // placed first, so the embed measures itself at full size
+}
+addEventListener("resize",fit);
+const step=d=>{ const v=visible(), n=v[v.indexOf(cur)+d]; if(n) show(n); };
+$("#prev").onclick=()=>step(-1); $("#next").onclick=()=>step(1); $("#close").onclick=()=>dlg.close();
+dlg.addEventListener("keydown",e=>{ if(e.key==="ArrowLeft") step(-1); if(e.key==="ArrowRight") step(1); });
+dlg.onclick=e=>{ if(e.target===dlg) dlg.close(); };
+dlg.onclose=()=>{ clear(); cur=null; refresh(); };
+$("#del").onclick=()=>{ if(!confirm("Remove this post from the board and from your sheet?")) return; const it=cur; items.splice(items.indexOf(it),1); untile(it); push("delete",it); dlg.close(); };
+
+$("#home").onclick=()=>scrollTo({top:0});
+
+// Setup
+$("#code").value=$("#gs").textContent.trim();
+$("#copy").onclick=()=>{ $("#code").focus(); $("#code").select(); const ok=document.execCommand("copy"); $("#copy").textContent=ok?"Copied":"Press Cmd + C to copy"; };
+function screen(){ $("#setup").hidden=!!api; $("#board").hidden=$("#settings").hidden=$("#add").hidden=!api; }
+$("#connect").onsubmit=async e=>{ e.preventDefault(); const u=$("#api").value.trim();
+  if(!/^https:\/\/script\.google\.com\/(a\/macros\/[^/]+|macros)\/s\/[\w-]+\/exec$/.test(u)) return say("Use the Web app URL. It starts with https://script.google.com and ends in /exec.");
+  api=u; say("Connecting"); if(await load()){ mem.set("api",u); say(""); screen(); refresh(); } else api=""; };
+const sheetLink = u => (String(u).match(/^https:\/\/docs\.google\.com\/spreadsheets\/[\w\/-]+/)||[""])[0];
+function menu(open){ const u=sheetLink(SHEET_LINK||mem.get("sheet","")); $("#menu").hidden=!open; $("#gear").setAttribute("aria-expanded",open); $("#sheet").hidden=!u; $("#link").hidden=!!u; if(u) $("#sheet").href=u; }
+$("#gear").onclick=()=>menu($("#menu").hidden);
+$("#sheet").onclick=()=>menu(false);
+$("#link").onsubmit=e=>{ e.preventDefault(); const u=sheetLink($("#sheetUrl").value.trim()); if(!u) return say("Paste the sheet's own link. It starts with https://docs.google.com/spreadsheets."); mem.set("sheet",u); $("#sheetUrl").value=""; menu(true); };
+document.addEventListener("click",e=>{ if(!$("#menu").hidden&&!e.composedPath().includes($("#settings"))) menu(false); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&!$("#menu").hidden){ menu(false); $("#gear").focus(); } });
+$("#change").onclick=()=>{ menu(false); if(queue.length) return say("Wait until your changes are saved first."); $("#api").value=api; api=""; mem.set("api",""); mem.set("cache",[]); mem.set("sheet",""); items.forEach(untile); items=[]; loadedAt=0; artist=""; $("#artists").replaceChildren(); screen(); };
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&api&&!dlg.open&&Date.now()-loadedAt>15000) load(); });
+screen(); new ResizeObserver(layout).observe($("#grid"));
+if(api){ setItems(mem.get("cache",[]).map(fromRow).filter(Boolean)); load(); }
+</script>
+</body>
+</html>
